@@ -34,7 +34,7 @@ def multiply(num):
 
 def divide(num):
     x = int(num[0]) if '.' not in num[0] else float(num[0])
-    y = int(num[1]) if '.' not in num[0] else float(num[1])
+    y = int(num[1]) if '.' not in num[1] else float(num[1])
     ans = x/y
     if int(ans) == ans:
         return int(ans)

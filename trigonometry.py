@@ -27,5 +27,5 @@ def tanh_value(num):
 
 def log(num):
     val = int(num[0]) if '.' not in num[0] else float(num[0])
-    base = int(num[1]) if '.' not in num[0] else float(num[0])
+    base = int(num[1]) if '.' not in num[1] else float(num[1])
     return round(math.log(val, base), 3)

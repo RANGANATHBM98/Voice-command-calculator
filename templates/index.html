@@ -62,38 +62,102 @@
     button:hover {
       background-color: #00000000;
     }
+    #language {
+      font-size: 0.6em;
+      margin: 0 0 20px 10px;
+      padding: 8px;
+    }
   </style>
 </head>
 <body>
-  <h1>Voice Command Calculator</h1>
+  <h1 id="pageTitle">Voice Command Calculator</h1>
+  <label id="languageLabel" for="language">Language:</label>
+  <select id="language">
+    <option value="en">English</option>
+    <option value="hi">हिन्दी</option>
+    <option value="kn">ಕನ್ನಡ</option>
+  </select>
   <div id="output">
     <div class="line" id="inputLine"><span>Input:</span> Waiting for input...</div>
   </div>
   <div id="outpu">
     <div class="line" id="resultLine"><span>Result:</span> -</div></div>
-  <button id="start"><i class="fa-solid fa-microphone"></i></button>
+  <button id="start" aria-label="Speak a calculation"><i class="fa-solid fa-microphone"></i></button>
 
   <script>
     const inputLine = document.getElementById("inputLine");
     const resultLine = document.getElementById("resultLine");
     const startButton = document.getElementById("start");
+    const languageSelect = document.getElementById("language");
+    const localeByLanguage = { en: "en-US", hi: "hi-IN", kn: "kn-IN" };
+    const uiText = {
+      en: {
+        title: "Voice Command Calculator",
+        language: "Language:",
+        input: "Input:",
+        result: "Result:",
+        waiting: "Waiting for input...",
+        listening: "Listening...",
+        error: "Error occurred:",
+        unsupported: "Your browser does not support Speech Recognition.",
+        speak: "Speak a calculation"
+      },
+      hi: {
+        title: "आवाज़ कैलकुलेटर",
+        language: "भाषा:",
+        input: "इनपुट:",
+        result: "परिणाम:",
+        waiting: "इनपुट की प्रतीक्षा...",
+        listening: "सुन रहा है...",
+        error: "त्रुटि हुई:",
+        unsupported: "आपका ब्राउज़र वाक् पहचान का समर्थन नहीं करता।",
+        speak: "गणना बोलें"
+      },
+      kn: {
+        title: "ಧ್ವನಿ ಕ್ಯಾಲ್ಕುಲೇಟರ್",
+        language: "ಭಾಷೆ:",
+        input: "ಇನ್‌ಪುಟ್:",
+        result: "ಫಲಿತಾಂಶ:",
+        waiting: "ಇನ್‌ಪುಟ್‌ಗಾಗಿ ಕಾಯುತ್ತಿದೆ...",
+        listening: "ಆಲಿಸಲಾಗುತ್ತಿದೆ...",
+        error: "ದೋಷ ಸಂಭವಿಸಿದೆ:",
+        unsupported: "ನಿಮ್ಮ ಬ್ರೌಸರ್ ಧ್ವನಿ ಗುರುತಿಸುವಿಕೆಯನ್ನು ಬೆಂಬಲಿಸುವುದಿಲ್ಲ.",
+        speak: "ಲೆಕ್ಕಾಚಾರವನ್ನು ಹೇಳಿ"
+      }
+    };
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const synth = window.speechSynthesis;
 
+    function updateLanguageLabels() {
+      const language = languageSelect.value;
+      const text = uiText[language];
+      document.documentElement.lang = localeByLanguage[language];
+      document.getElementById("pageTitle").textContent = text.title;
+      document.getElementById("languageLabel").textContent = text.language;
+      inputLine.innerHTML = `<span>${text.input}</span> ${text.waiting}`;
+      resultLine.innerHTML = `<span>${text.result}</span> -`;
+      startButton.setAttribute("aria-label", text.speak);
+    }
+
     // Function to speak the response
     function speak(text) {
       const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = localeByLanguage[languageSelect.value];
       synth.speak(utterance);
     }
 
+    languageSelect.addEventListener("change", updateLanguageLabels);
+    updateLanguageLabels();
+
     if (SpeechRecognition) {
       const recognition = new SpeechRecognition();
-      recognition.lang = "en-US";
 
       recognition.onresult = async (event) => {
         const speech = event.results[0][0].transcript;
-        inputLine.innerHTML = `<span>Input:</span> "${speech}"`;
+        const language = languageSelect.value;
+        const text = uiText[language];
+        inputLine.innerHTML = `<span>${text.input}</span> "${speech}"`;
 
         try {
           // Send the spoken expression to the backend
@@ -102,37 +166,40 @@
             headers: {
               "Content-Type": "application/json",
             },
-            body: JSON.stringify({ command: speech }),
+            body: JSON.stringify({ command: speech, language }),
           });
 
           const data = await response.json();
 
           // Update result line and speak the response
-          resultLine.innerHTML = `<span>Result:</span> ${data.response}`;
+          resultLine.innerHTML = `<span>${text.result}</span> ${data.response}`;
           speak(data.response);
         } catch (error) {
-          const errorMessage = `An error occurred: ${error}`;
-          resultLine.innerHTML = `<span>Result:</span> ${errorMessage}`;
+          const errorMessage = `${text.error} ${error}`;
+          resultLine.innerHTML = `<span>${text.result}</span> ${errorMessage}`;
           speak(errorMessage);
         }
       };
 
       recognition.onerror = (event) => {
-        const errorMessage = `Error occurred: ${event.error}`;
-        resultLine.innerHTML = `<span>Result:</span> ${errorMessage}`;
+        const text = uiText[languageSelect.value];
+        const errorMessage = `${text.error} ${event.error}`;
+        resultLine.innerHTML = `<span>${text.result}</span> ${errorMessage}`;
         speak(errorMessage);
       };
 
       startButton.addEventListener("click", () => {
+        recognition.lang = localeByLanguage[languageSelect.value];
         recognition.start();
-        inputLine.innerHTML = `<span>Input:</span> Listening...`;
-        resultLine.innerHTML = `<span>Result:</span> -`;
+        const text = uiText[languageSelect.value];
+        inputLine.innerHTML = `<span>${text.input}</span> ${text.listening}`;
+        resultLine.innerHTML = `<span>${text.result}</span> -`;
       });
     } else {
-      const message = "Your browser does not support Speech Recognition.";
-      inputLine.innerHTML = `<span>Input:</span> ${message}`;
-      resultLine.innerHTML = `<span>Result:</span> -`;
-      speak(message);
+      const text = uiText[languageSelect.value];
+      inputLine.innerHTML = `<span>${text.input}</span> ${text.unsupported}`;
+      resultLine.innerHTML = `<span>${text.result}</span> -`;
+      speak(text.unsupported);
     }
   </script>
 </body>
